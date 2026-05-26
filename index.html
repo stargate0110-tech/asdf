@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>스마트 온실 과제 공유 플랫폼</title>
+    <meta
+      name="description"
+      content="학생들이 스마트 온실 모델링 이론과 개발 과제를 카드 형태로 업로드하고 공유하는 웹 플랫폼"
+    />
+    <style>
+      :root {
+        --ink: #17211b;
+        --muted: #637166;
+        --soft: #f4f7f1;
+        --panel: #ffffff;
+        --line: #dfe7dc;
+        --green: #2f7d4a;
+        --green-dark: #1f5f38;
+        --aqua: #2e8a8a;
+        --amber: #d99125;
+        --red: #ba3b35;
+        --shadow: 0 18px 45px rgba(24, 46, 31, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", system-ui,
+          -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--soft);
+        letter-spacing: 0;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 16px clamp(16px, 4vw, 48px);
+        background: rgba(244, 247, 241, 0.9);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(14px);
+      }
+
+      .brand {
+        display: grid;
+        gap: 2px;
+      }
+
+      .brand strong {
+        font-size: clamp(1.05rem, 2vw, 1.32rem);
+      }
+
+      .brand span {
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      .user-area {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-badge {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--green-dark);
+        font-weight: 800;
+      }
+
+      .user-badge.is-visible {
+        display: inline-flex;
+      }
+
+      .button {
+        min-height: 40px;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 14px;
+        background: var(--green);
+        color: #fff;
+        font-weight: 800;
+        transition:
+          transform 160ms ease,
+          background 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+        background: var(--green-dark);
+        box-shadow: 0 10px 24px rgba(47, 125, 74, 0.22);
+      }
+
+      .button.secondary {
+        background: #e8efe5;
+        color: var(--green-dark);
+      }
+
+      .button.secondary:hover {
+        background: #dce8d8;
+      }
+
+      .button.danger {
+        background: #f5e2df;
+        color: var(--red);
+      }
+
+      .button.danger:hover {
+        background: #eed1cc;
+        box-shadow: none;
+      }
+
+      main {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: clamp(24px, 4vw, 44px) 0 56px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+        gap: clamp(22px, 4vw, 42px);
+        align-items: stretch;
+        margin-bottom: 34px;
+      }
+
+      .intro {
+        display: grid;
+        align-content: center;
+        gap: 18px;
+        min-height: 320px;
+        padding: clamp(26px, 5vw, 48px);
+        color: #fff;
+        background:
+          linear-gradient(115deg, rgba(20, 55, 33, 0.92), rgba(18, 79, 71, 0.76)),
+          url("https://images.unsplash.com/photo-1591857177580-dc82b9ac4e1e?auto=format&fit=crop&w=1600&q=82")
+            center / cover;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .eyebrow {
+        font-size: 0.9rem;
+        font-weight: 900;
+        color: #bde7ca;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        max-width: 760px;
+        font-size: clamp(2.1rem, 5vw, 4.6rem);
+        line-height: 1.02;
+      }
+
+      .intro p {
+        max-width: 680px;
+        color: rgba(255, 255, 255, 0.86);
+        line-height: 1.75;
+        font-size: 1.04rem;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px;
+        margin-top: 8px;
+        background: rgba(255, 255, 255, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .stat {
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 1.55rem;
+      }
+
+      .stat span {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.86rem;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .login-panel,
+      .form-panel {
+        padding: 22px;
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: start;
+        margin-bottom: 18px;
+      }
+
+      .panel-head h2 {
+        font-size: 1.28rem;
+      }
+
+      .panel-head p {
+        margin-top: 6px;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 0.94rem;
+      }
+
+      .field-grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 7px;
+        color: var(--green-dark);
+        font-size: 0.88rem;
+        font-weight: 900;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 13px;
+        background: #fbfdf9;
+        color: var(--ink);
+        outline: none;
+      }
+
+      textarea {
+        min-height: 104px;
+        resize: vertical;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px rgba(47, 125, 74, 0.14);
+      }
+
+      .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: end;
+        margin-bottom: 16px;
+      }
+
+      .toolbar h2 {
+        font-size: clamp(1.45rem, 3vw, 2.2rem);
+      }
+
+      .toolbar p {
+        margin-top: 6px;
+        color: var(--muted);
+      }
+
+      .search-box {
+        width: min(320px, 100%);
+      }
+
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .project-card {
+        min-height: 240px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 16px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: 0 12px 28px rgba(24, 46, 31, 0.08);
+        transition:
+          transform 160ms ease,
+          border-color 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .project-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(47, 125, 74, 0.42);
+        box-shadow: 0 18px 36px rgba(24, 46, 31, 0.14);
+      }
+
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: #edf6ed;
+        color: var(--green-dark);
+        font-size: 0.78rem;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+
+      .chip.mine {
+        background: #fff1d8;
+        color: #8a530c;
+      }
+
+      .project-card h3 {
+        overflow-wrap: anywhere;
+        font-size: 1.12rem;
+        line-height: 1.35;
+      }
+
+      .project-card p {
+        color: var(--muted);
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+      }
+
+      .card-meta {
+        display: grid;
+        gap: 12px;
+      }
+
+      .author {
+        color: var(--aqua);
+        font-size: 0.88rem;
+        font-weight: 900;
+      }
+
+      .card-actions {
+        display: none;
+        gap: 8px;
+      }
+
+      .project-card.is-owned .card-actions {
+        display: flex;
+      }
+
+      .empty-state {
+        display: none;
+        min-height: 220px;
+        place-items: center;
+        padding: 28px;
+        border: 1px dashed #b8c8b6;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.56);
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.7;
+      }
+
+      .empty-state.is-visible {
+        display: grid;
+      }
+
+      .toast {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 20;
+        max-width: min(360px, calc(100vw - 36px));
+        padding: 14px 16px;
+        border-radius: 8px;
+        background: #16251b;
+        color: #fff;
+        box-shadow: 0 18px 38px rgba(10, 20, 14, 0.24);
+        opacity: 0;
+        transform: translateY(10px);
+        pointer-events: none;
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @media (max-width: 1020px) {
+        .hero,
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        .card-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 680px) {
+        .topbar,
+        .toolbar,
+        .user-area {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .stats,
+        .card-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .button,
+        .search-box {
+          width: 100%;
+        }
+
+        .intro {
+          min-height: 420px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#projects" aria-label="과제 목록으로 이동">
+          <strong>스마트 온실 공유실</strong>
+          <span>모델링 이론과 개발 과제 플랫폼</span>
+        </a>
+        <div class="user-area">
+          <span class="user-badge" id="userBadge"></span>
+          <button class="button secondary" id="logoutButton" type="button">로그아웃</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" aria-label="서비스 소개">
+          <div class="intro">
+            <div class="eyebrow">Smart Greenhouse Studio</div>
+            <h1>학생들이 만든 농업 서비스를 카드로 공유하세요.</h1>
+            <p>
+              로그인 후 제목, 설명, 링크를 입력해 과제를 업로드하고 다른 학생의
+              스마트 온실 서비스 결과물을 한눈에 살펴볼 수 있습니다. 카드를
+              누르면 실제 서비스 링크로 이동합니다.
+            </p>
+            <div class="stats" aria-label="플랫폼 기능 요약">
+              <div class="stat">
+                <strong id="totalCount">0</strong>
+                <span>등록 과제</span>
+              </div>
+              <div class="stat">
+                <strong id="myCount">0</strong>
+                <span>내 과제</span>
+              </div>
+              <div class="stat">
+                <strong>URL</strong>
+                <span>외부 링크 연결</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel login-panel" aria-label="로그인">
+            <div class="panel-head">
+              <div>
+                <h2>학생 로그인</h2>
+                <p>이름 또는 학번을 입력하면 내 카드의 수정과 삭제가 열립니다.</p>
+              </div>
+            </div>
+            <form id="loginForm" class="field-grid">
+              <label>
+                학생 이름
+                <input
+                  id="studentName"
+                  name="studentName"
+                  autocomplete="name"
+                  placeholder="예: 김온실"
+                  required
+                />
+              </label>
+              <button class="button" type="submit">로그인</button>
+            </form>
+          </aside>
+        </section>
+
+        <section class="workspace" aria-label="과제 업로드와 목록">
+          <aside class="panel form-panel">
+            <div class="panel-head">
+              <div>
+                <h2 id="formTitle">과제 업로드</h2>
+                <p>서비스 소개와 접속 링크를 입력해 반 친구들과 공유하세요.</p>
+              </div>
+            </div>
+            <form id="projectForm">
+              <input id="editingId" type="hidden" />
+              <div class="field-grid">
+                <label>
+                  제목
+                  <input
+                    id="projectTitle"
+                    name="projectTitle"
+                    maxlength="70"
+                    placeholder="예: 온실 자동 급수 대시보드"
+                    required
+                  />
+                </label>
+                <label>
+                  설명
+                  <textarea
+                    id="projectDescription"
+                    name="projectDescription"
+                    maxlength="240"
+                    placeholder="핵심 기능, 사용한 센서, 모델링 아이디어를 적어주세요."
+                    required
+                  ></textarea>
+                </label>
+                <label>
+                  링크
+                  <input
+                    id="projectLink"
+                    name="projectLink"
+                    inputmode="url"
+                    placeholder="https://example.com"
+                    required
+                  />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button class="button" id="submitButton" type="submit">업로드</button>
+                <button class="button secondary" id="cancelEditButton" type="button">
+                  취소
+                </button>
+              </div>
+            </form>
+          </aside>
+
+          <section id="projects">
+            <div class="toolbar">
+              <div>
+                <h2>전체 과제</h2>
+                <p>카드를 클릭하면 학생이 만든 외부 서비스로 이동합니다.</p>
+              </div>
+              <input
+                class="search-box"
+                id="searchInput"
+                type="search"
+                placeholder="제목, 설명, 작성자 검색"
+              />
+            </div>
+            <div class="card-grid" id="projectGrid" aria-live="polite"></div>
+            <div class="empty-state" id="emptyState">
+              아직 표시할 과제가 없습니다.<br />
+              로그인한 뒤 첫 번째 스마트 온실 서비스를 업로드해보세요.
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const STORAGE_KEYS = {
+        user: "greenhouse-current-user",
+        projects: "greenhouse-projects",
+      };
+
+      const sampleProjects = [
+        {
+          id: "seed-irrigation",
+          title: "토양 습도 기반 자동 급수 서비스",
+          description:
+            "토양 습도 센서값을 기준으로 급수 여부를 판단하고 온실 내부의 물 사용량을 시각화한 서비스입니다.",
+          link: "https://example.com/irrigation",
+          owner: "박재배",
+          createdAt: "2026-05-20T09:00:00.000Z",
+        },
+        {
+          id: "seed-climate",
+          title: "온습도 예측 모델 대시보드",
+          description:
+            "온실의 온도와 습도 데이터를 바탕으로 환기 필요 시점을 예측하는 모델링 과제입니다.",
+          link: "https://example.com/climate",
+          owner: "이하우스",
+          createdAt: "2026-05-21T10:30:00.000Z",
+        },
+        {
+          id: "seed-growth",
+          title: "작물 생장 기록 공유 앱",
+          description:
+            "사진과 생장 길이를 주차별로 기록하고 재배 조건에 따른 변화를 비교할 수 있도록 만든 앱입니다.",
+          link: "https://example.com/growth",
+          owner: "정스마트",
+          createdAt: "2026-05-22T14:20:00.000Z",
+        },
+      ];
+
+      const elements = {
+        loginForm: document.querySelector("#loginForm"),
+        studentName: document.querySelector("#studentName"),
+        logoutButton: document.querySelector("#logoutButton"),
+        userBadge: document.querySelector("#userBadge"),
+        projectForm: document.querySelector("#projectForm"),
+        editingId: document.querySelector("#editingId"),
+        projectTitle: document.querySelector("#projectTitle"),
+        projectDescription: document.querySelector("#projectDescription"),
+        projectLink: document.querySelector("#projectLink"),
+        formTitle: document.querySelector("#formTitle"),
+        submitButton: document.querySelector("#submitButton"),
+        cancelEditButton: document.querySelector("#cancelEditButton"),
+        searchInput: document.querySelector("#searchInput"),
+        projectGrid: document.querySelector("#projectGrid"),
+        emptyState: document.querySelector("#emptyState"),
+        totalCount: document.querySelector("#totalCount"),
+        myCount: document.querySelector("#myCount"),
+        toast: document.querySelector("#toast"),
+      };
+
+      let currentUser = localStorage.getItem(STORAGE_KEYS.user) || "";
+      let projects = loadProjects();
+
+      function loadProjects() {
+        const saved = localStorage.getItem(STORAGE_KEYS.projects);
+        if (!saved) {
+          localStorage.setItem(STORAGE_KEYS.projects, JSON.stringify(sampleProjects));
+          return sampleProjects;
+        }
+
+        try {
+          return JSON.parse(saved);
+        } catch {
+          localStorage.setItem(STORAGE_KEYS.projects, JSON.stringify(sampleProjects));
+          return sampleProjects;
+        }
+      }
+
+      function saveProjects() {
+        localStorage.setItem(STORAGE_KEYS.projects, JSON.stringify(projects));
+      }
+
+      function normalizeLink(link) {
+        const trimmed = link.trim();
+        if (/^https?:\/\//i.test(trimmed)) {
+          return trimmed;
+        }
+        return `https://${trimmed}`;
+      }
+
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add("is-visible");
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => {
+          elements.toast.classList.remove("is-visible");
+        }, 2400);
+      }
+
+      function requireLogin() {
+        if (currentUser) {
+          return true;
+        }
+        elements.studentName.focus();
+        showToast("먼저 학생 이름으로 로그인해주세요.");
+        return false;
+      }
+
+      function updateUserUi() {
+        const loggedIn = Boolean(currentUser);
+        elements.userBadge.textContent = loggedIn ? `${currentUser} 로그인 중` : "";
+        elements.userBadge.classList.toggle("is-visible", loggedIn);
+        elements.logoutButton.style.display = loggedIn ? "inline-flex" : "none";
+        elements.studentName.value = currentUser;
+      }
+
+      function resetForm() {
+        elements.projectForm.reset();
+        elements.editingId.value = "";
+        elements.formTitle.textContent = "과제 업로드";
+        elements.submitButton.textContent = "업로드";
+        elements.cancelEditButton.style.display = "none";
+      }
+
+      function renderProjects() {
+        const query = elements.searchInput.value.trim().toLowerCase();
+        const visibleProjects = projects
+          .filter((project) => {
+            const haystack = `${project.title} ${project.description} ${project.owner}`;
+            return haystack.toLowerCase().includes(query);
+          })
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        elements.projectGrid.innerHTML = "";
+        elements.emptyState.classList.toggle("is-visible", visibleProjects.length === 0);
+        elements.totalCount.textContent = projects.length;
+        elements.myCount.textContent = currentUser
+          ? projects.filter((project) => project.owner === currentUser).length
+          : 0;
+
+        visibleProjects.forEach((project) => {
+          const isOwned = project.owner === currentUser;
+          const card = document.createElement("article");
+          card.className = `project-card${isOwned ? " is-owned" : ""}`;
+          card.tabIndex = 0;
+          card.setAttribute("role", "link");
+          card.setAttribute("aria-label", `${project.title} 외부 링크 열기`);
+          card.innerHTML = `
+            <div class="card-top">
+              <h3>${escapeHtml(project.title)}</h3>
+              <span class="chip ${isOwned ? "mine" : ""}">${isOwned ? "내 과제" : "공유"}</span>
+            </div>
+            <p>${escapeHtml(project.description)}</p>
+            <div class="card-meta">
+              <span class="author">작성자 ${escapeHtml(project.owner)}</span>
+              <div class="card-actions">
+                <button class="button secondary" type="button" data-action="edit">수정</button>
+                <button class="button danger" type="button" data-action="delete">삭제</button>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener("click", (event) => {
+            const action = event.target.closest("[data-action]");
+            if (action) {
+              event.stopPropagation();
+              handleCardAction(action.dataset.action, project.id);
+              return;
+            }
+            window.open(project.link, "_blank", "noopener,noreferrer");
+          });
+
+          card.addEventListener("keydown", (event) => {
+            if (event.target.closest("[data-action]")) {
+              return;
+            }
+            if (event.key === "Enter") {
+              window.open(project.link, "_blank", "noopener,noreferrer");
+            }
+          });
+
+          elements.projectGrid.append(card);
+        });
+      }
+
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, (match) => {
+          const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;",
+          };
+          return entities[match];
+        });
+      }
+
+      function handleCardAction(action, id) {
+        if (!requireLogin()) {
+          return;
+        }
+
+        const project = projects.find((item) => item.id === id);
+        if (!project || project.owner !== currentUser) {
+          showToast("본인이 올린 카드만 수정하거나 삭제할 수 있습니다.");
+          return;
+        }
+
+        if (action === "edit") {
+          elements.editingId.value = project.id;
+          elements.projectTitle.value = project.title;
+          elements.projectDescription.value = project.description;
+          elements.projectLink.value = project.link;
+          elements.formTitle.textContent = "내 과제 수정";
+          elements.submitButton.textContent = "수정 저장";
+          elements.cancelEditButton.style.display = "inline-flex";
+          elements.projectTitle.focus();
+          showToast("수정할 내용을 입력한 뒤 저장하세요.");
+        }
+
+        if (action === "delete") {
+          const shouldDelete = window.confirm("이 과제 카드를 삭제할까요?");
+          if (!shouldDelete) {
+            return;
+          }
+          projects = projects.filter((item) => item.id !== id);
+          saveProjects();
+          resetForm();
+          renderProjects();
+          showToast("과제 카드가 삭제되었습니다.");
+        }
+      }
+
+      elements.loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = elements.studentName.value.trim();
+        if (!name) {
+          return;
+        }
+        currentUser = name;
+        localStorage.setItem(STORAGE_KEYS.user, currentUser);
+        updateUserUi();
+        resetForm();
+        renderProjects();
+        showToast(`${currentUser}님, 로그인되었습니다.`);
+      });
+
+      elements.logoutButton.addEventListener("click", () => {
+        currentUser = "";
+        localStorage.removeItem(STORAGE_KEYS.user);
+        updateUserUi();
+        resetForm();
+        renderProjects();
+        showToast("로그아웃되었습니다.");
+      });
+
+      elements.projectForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!requireLogin()) {
+          return;
+        }
+
+        const title = elements.projectTitle.value.trim();
+        const description = elements.projectDescription.value.trim();
+        const link = normalizeLink(elements.projectLink.value);
+        const editingId = elements.editingId.value;
+
+        try {
+          new URL(link);
+        } catch {
+          showToast("올바른 링크 주소를 입력해주세요.");
+          elements.projectLink.focus();
+          return;
+        }
+
+        if (editingId) {
+          projects = projects.map((project) => {
+            if (project.id !== editingId || project.owner !== currentUser) {
+              return project;
+            }
+            return {
+              ...project,
+              title,
+              description,
+              link,
+            };
+          });
+          showToast("과제 카드가 수정되었습니다.");
+        } else {
+          projects.push({
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            title,
+            description,
+            link,
+            owner: currentUser,
+            createdAt: new Date().toISOString(),
+          });
+          showToast("새 과제 카드가 업로드되었습니다.");
+        }
+
+        saveProjects();
+        resetForm();
+        renderProjects();
+      });
+
+      elements.cancelEditButton.addEventListener("click", () => {
+        resetForm();
+        showToast("수정을 취소했습니다.");
+      });
+
+      elements.searchInput.addEventListener("input", renderProjects);
+
+      updateUserUi();
+      resetForm();
+      renderProjects();
+    </script>
+  </body>
+</html>
