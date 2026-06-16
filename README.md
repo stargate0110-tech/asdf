@@ -1,35 +1,56 @@
-# 스마트온실 농업 서비스 과제 공유 플랫폼
+# AquaGrow Control Platform
 
-학생이 만든 농업 서비스 과제를 카드 형태로 업로드하고 공유하는 Next.js + Supabase 웹앱입니다.
+아쿠아포닉스 작물 생장 제어 웹 플랫폼입니다. Next.js App Router, TypeScript strict, Tailwind CSS, Prisma, PostgreSQL, NextAuth, Chart.js, MQTT, Docker를 기준으로 구성했습니다.
 
-## 기능
+## 구성
 
-- 외부 접속자는 로그인 없이 전체 과제 카드 열람
-- 카드 클릭 시 외부 서비스 링크 새 창 이동
-- 학교 이메일로 로그인한 학생만 과제 업로드
-- 본인이 올린 카드만 수정, 삭제
-- Supabase RLS로 권한 서버 측 강제
+- `app/`: 화면과 API route
+- `src/components/`: 대시보드, 차트, 레이아웃 컴포넌트
+- `src/lib/`: 인증, Prisma, MQTT, 권한, 검증, 오류 처리
+- `src/repositories/`: DB 접근 계층
+- `src/services/`: 비즈니스 로직
+- `src/workers/`: MQTT subscriber, 자동 제어 evaluator
+- `prisma/schema.prisma`: ERD 기반 데이터 모델
+- `docker-compose.yml`: PostgreSQL, Mosquitto MQTT broker
 
-## 실행 준비
+## 로컬 실행
 
 ```bash
+copy .env.example .env.local
+docker compose up -d
 npm install
-```
-
-`.env.local.example`을 참고해서 `.env.local`을 만듭니다.
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN=school.ac.kr
-```
-
-Supabase SQL Editor에서 `supabase/schema.sql`을 실행하세요. 파일 안의 `school.ac.kr`도 실제 학교 이메일 도메인으로 바꿔야 합니다.
-
-## 개발 서버
-
-```bash
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
 npm run dev
 ```
 
-기본 주소는 `http://localhost:3000`입니다.
+별도 터미널에서 MQTT/제어 워커를 실행합니다.
+
+```bash
+npm run worker:mqtt
+npm run worker:control
+```
+
+## 기본 관리자
+
+seed 실행 후 사용할 수 있습니다.
+
+- email: `admin@aquagrow.local`
+- password: `ChangeMe123!`
+
+## 현재 상태
+
+초기 MVP 골격이 구현되어 있습니다.
+
+- 대시보드, 농장, 작물, 자동 제어, 알림, 관리자 화면
+- Prisma ERD 모델
+- NextAuth credentials 인증 설정
+- Farm, Sensor, Crop, Control, Notification, Admin API route
+- MQTT sensor subscriber
+- MQTT command publisher
+- 자동 제어 rule evaluator
+
+## 검증 메모
+
+이 환경에서는 `npm install`이 로그 없이 장시간 멈춰 새 의존성 설치와 `@prisma/client` 생성까지 완료하지 못했습니다. 의존성 설치 후 `npm run prisma:generate`를 실행하면 Prisma enum/model 타입이 생성되고 TypeScript 검증을 이어갈 수 있습니다.

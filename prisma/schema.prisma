@@ -1,0 +1,378 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+}
+
+enum CropStatus {
+  PLANNED
+  GROWING
+  HARVESTED
+  FAILED
+}
+
+enum SensorType {
+  PH
+  EC
+  WATER_TEMP
+  AIR_TEMP
+  HUMIDITY
+  LIGHT
+  DISSOLVED_OXYGEN
+  NITRATE
+  FEED_AMOUNT
+  WATER_LEVEL
+}
+
+enum DeviceType {
+  SENSOR_NODE
+  CONTROL_NODE
+  GATEWAY
+}
+
+enum ControlDeviceType {
+  PUMP
+  LIGHT
+  VALVE
+  HEATER
+  COOLER
+  AERATOR
+  DOSER
+}
+
+enum RuleOperator {
+  LT
+  LTE
+  GT
+  GTE
+  EQ
+}
+
+enum ControlActionType {
+  TURN_ON
+  TURN_OFF
+  PULSE
+}
+
+enum ControlLogStatus {
+  PENDING
+  SENT
+  ACKED
+  FAILED
+  SKIPPED
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum DecisionSeverity {
+  NORMAL
+  WATCH
+  WARNING
+  CRITICAL
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String         @unique
+  passwordHash  String?
+  emailVerified DateTime?
+  image         String?
+  role          UserRole       @default(USER)
+  accounts      Account[]
+  sessions      Session[]
+  farms         Farm[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Farm {
+  id            String            @id @default(cuid())
+  userId        String
+  name          String
+  location      String?
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanks         Tank[]
+  growBeds      GrowBed[]
+  devices       Device[]
+  controlRules  ControlRule[]
+  decisions     ControlDecision[]
+  notifications Notification[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([userId])
+}
+
+model Tank {
+  id          String    @id @default(cuid())
+  farmId      String
+  name        String
+  waterVolume Decimal?  @db.Decimal(10, 2)
+  farm        Farm      @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  growBeds    GrowBed[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([farmId])
+}
+
+model GrowBed {
+  id        String   @id @default(cuid())
+  farmId    String
+  tankId    String?
+  name      String
+  type      String
+  farm      Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  tank      Tank?    @relation(fields: [tankId], references: [id], onDelete: SetNull)
+  crops     Crop[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([farmId])
+  @@index([tankId])
+}
+
+model CropType {
+  id                 String   @id @default(cuid())
+  name               String   @unique
+  optimalPhMin       Decimal  @db.Decimal(5, 2)
+  optimalPhMax       Decimal  @db.Decimal(5, 2)
+  optimalEcMin       Decimal  @db.Decimal(6, 2)
+  optimalEcMax       Decimal  @db.Decimal(6, 2)
+  optimalTempMin     Decimal  @db.Decimal(5, 2)
+  optimalTempMax     Decimal  @db.Decimal(5, 2)
+  optimalDoMin       Decimal? @db.Decimal(6, 2)
+  optimalDoMax       Decimal? @db.Decimal(6, 2)
+  optimalNo3Min      Decimal? @db.Decimal(8, 2)
+  optimalNo3Max      Decimal? @db.Decimal(8, 2)
+  optimalLightMin    Decimal? @db.Decimal(10, 2)
+  optimalLightMax    Decimal? @db.Decimal(10, 2)
+  optimalHumidityMin Decimal? @db.Decimal(5, 2)
+  optimalHumidityMax Decimal? @db.Decimal(5, 2)
+  optimalFeedMin     Decimal? @db.Decimal(8, 2)
+  optimalFeedMax     Decimal? @db.Decimal(8, 2)
+  growthDays         Int
+  description        String?
+  crops              Crop[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Crop {
+  id                String            @id @default(cuid())
+  growBedId         String
+  cropTypeId        String
+  name              String
+  plantedAt         DateTime
+  transplantedAt    DateTime?
+  expectedHarvestAt DateTime?
+  status            CropStatus        @default(GROWING)
+  growBed           GrowBed           @relation(fields: [growBedId], references: [id], onDelete: Cascade)
+  cropType          CropType          @relation(fields: [cropTypeId], references: [id], onDelete: Restrict)
+  logs              CropLog[]
+  decisions         ControlDecision[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([growBedId])
+  @@index([cropTypeId])
+}
+
+model CropLog {
+  id        String   @id @default(cuid())
+  cropId    String
+  note      String?
+  imageUrl  String?
+  height    Decimal? @db.Decimal(6, 2)
+  leafCount Int?
+  crop      Crop     @relation(fields: [cropId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([cropId, createdAt])
+}
+
+model Device {
+  id             String          @id @default(cuid())
+  farmId         String
+  name           String
+  type           DeviceType
+  mqttClientId   String          @unique
+  status         DeviceStatus    @default(OFFLINE)
+  lastSeenAt     DateTime?
+  farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  sensors        Sensor[]
+  controlDevices ControlDevice[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([farmId])
+  @@index([status])
+}
+
+model Sensor {
+  id        String          @id @default(cuid())
+  deviceId  String
+  type      SensorType
+  unit      String
+  name      String
+  device    Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  readings  SensorReading[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([deviceId, type])
+  @@index([deviceId])
+}
+
+model SensorReading {
+  id         String   @id @default(cuid())
+  sensorId   String
+  value      Decimal  @db.Decimal(10, 3)
+  measuredAt DateTime
+  createdAt  DateTime @default(now())
+  sensor     Sensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+
+  @@index([sensorId, measuredAt])
+}
+
+model ControlDevice {
+  id          String            @id @default(cuid())
+  deviceId    String
+  type        ControlDeviceType
+  name        String
+  status      String            @default("OFF")
+  device      Device            @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  rules       ControlRule[]
+  controlLogs ControlLog[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([deviceId])
+}
+
+model ControlRule {
+  id               String            @id @default(cuid())
+  farmId           String
+  sensorType       SensorType
+  operator         RuleOperator
+  threshold        Decimal           @db.Decimal(10, 3)
+  actionType       ControlActionType
+  controlDeviceId  String
+  durationSeconds  Int?
+  cooldownSeconds  Int               @default(300)
+  minActiveSeconds Int?
+  maxActiveSeconds Int?
+  lastTriggeredAt  DateTime?
+  enabled          Boolean           @default(true)
+  farm             Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  controlDevice    ControlDevice     @relation(fields: [controlDeviceId], references: [id], onDelete: Restrict)
+  controlLogs      ControlLog[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([farmId, enabled])
+}
+
+model ControlLog {
+  id              String           @id @default(cuid())
+  controlRuleId   String?
+  controlDeviceId String
+  command         String
+  status          ControlLogStatus @default(PENDING)
+  executedAt      DateTime         @default(now())
+  responsePayload Json?
+  controlRule     ControlRule?     @relation(fields: [controlRuleId], references: [id], onDelete: SetNull)
+  controlDevice   ControlDevice    @relation(fields: [controlDeviceId], references: [id], onDelete: Cascade)
+
+  @@index([controlDeviceId, executedAt])
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String
+  farmId    String?
+  type      String
+  title     String
+  message   String
+  severity  NotificationSeverity @default(INFO)
+  readAt    DateTime?
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  farm      Farm?                @relation(fields: [farmId], references: [id], onDelete: SetNull)
+  createdAt DateTime             @default(now())
+
+  @@index([userId, readAt])
+  @@index([farmId])
+}
+
+model ControlDecision {
+  id              String           @id @default(cuid())
+  farmId          String
+  cropId          String?
+  severity        DecisionSeverity @default(NORMAL)
+  summary         String
+  explanation     String
+  growthImpact    String
+  findings        Json
+  recommendations Json
+  evidence        Json
+  createdAt       DateTime         @default(now())
+  farm            Farm             @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  crop            Crop?            @relation(fields: [cropId], references: [id], onDelete: SetNull)
+
+  @@index([farmId, createdAt])
+  @@index([cropId, createdAt])
+}

@@ -1,26 +1,48 @@
 {
-  "name": "smart-greenhouse-project-platform",
+  "name": "aquagrow-control-platform",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "worker:mqtt": "tsx src/workers/mqtt-subscriber.ts",
+    "worker:control": "tsx src/workers/control-rule-evaluator.ts"
   },
   "dependencies": {
-    "@supabase/ssr": "latest",
-    "@supabase/supabase-js": "latest",
+    "@auth/prisma-adapter": "^2.10.0",
+    "@prisma/client": "^6.9.0",
+    "@swc/helpers": "^0.5.23",
+    "bcryptjs": "^3.0.2",
+    "chart.js": "^4.4.9",
+    "debug": "^4.4.3",
+    "lucide-react": "^0.468.0",
+    "mqtt": "^5.10.4",
     "next": "latest",
-    "react": "latest",
-    "react-dom": "latest"
+    "next-auth": "^5.0.0-beta.28",
+    "picocolors": "^1.1.1",
+    "react": "^19.2.7",
+    "react-chartjs-2": "^5.3.0",
+    "react-dom": "^19.2.7",
+    "source-map-js": "^1.2.1",
+    "zod": "^3.25.56"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "autoprefixer": "^10.4.21",
     "eslint": "latest",
     "eslint-config-next": "latest",
+    "postcss": "^8.5.6",
+    "prisma": "^6.9.0",
+    "tailwindcss": "^4.1.8",
+    "tsx": "^4.19.4",
     "typescript": "latest"
   }
 }
